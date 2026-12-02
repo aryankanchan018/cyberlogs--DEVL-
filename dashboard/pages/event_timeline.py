@@ -6,15 +6,15 @@ import pandas as pd
 from dashboard.state import ensure_pipeline_run
 
 CHART_LAYOUT = dict(
-    paper_bgcolor="#0d1117", plot_bgcolor="#161b22",
+    paper_bgcolor="#faf8f5", plot_bgcolor="#ffffff",
     margin=dict(l=0, r=0, t=10, b=0),
-    font=dict(family="Inter, sans-serif", color="#8b949e"),
+    font=dict(family="Inter, sans-serif", color="#7a6f5e"),
 )
 
 CAT_COLORS = {
-    "authentication": "#58a6ff",
-    "firewall":       "#3fb950",
-    "application":    "#e3b341",
+    "authentication": "#2e6da4",
+    "firewall":       "#2e7d32",
+    "application":    "#b8860b",
 }
 
 
@@ -31,7 +31,6 @@ def render():
 
     df = df.dropna(subset=["timestamp_utc"])
 
-    # ── sidebar controls ──────────────────────────────────────────────────────
     with st.sidebar:
         st.markdown("### Controls")
         categories = ["All"] + sorted(df["event_category"].dropna().unique().tolist())
@@ -44,7 +43,6 @@ def render():
 
     df = df.sort_values("timestamp_utc").tail(max_points)
 
-    # ── event count summary ───────────────────────────────────────────────────
     m1, m2, m3 = st.columns(3)
     m1.metric("Events Shown", f"{len(df):,}")
     m2.metric("Time Span",
@@ -53,8 +51,6 @@ def render():
     m3.metric("Incidents", len(incidents))
 
     st.markdown("<div style='margin-top:8px'></div>", unsafe_allow_html=True)
-
-    # ── scatter timeline ──────────────────────────────────────────────────────
     st.markdown('<div class="section-title">Event Scatter</div>', unsafe_allow_html=True)
 
     fig = px.scatter(
@@ -65,11 +61,10 @@ def render():
         color_discrete_map=CAT_COLORS,
         symbol="norm_status",
         hover_data=["norm_src_ip", "norm_username", "norm_host", "event_action", "norm_status"],
-        template="plotly_dark",
+        template="plotly_white",
     )
     fig.update_traces(marker=dict(size=7, opacity=0.75, line=dict(width=0)))
 
-    # overlay incident markers
     if show_incidents and incidents:
         inc_df = pd.DataFrame(incidents)
         inc_df["first_seen"] = pd.to_datetime(inc_df["first_seen"], utc=True, errors="coerce")
@@ -79,24 +74,22 @@ def render():
                 x=inc_df["first_seen"],
                 y=["authentication"] * len(inc_df),
                 mode="markers",
-                marker=dict(symbol="diamond", size=12, color="#ff7b72",
-                            line=dict(color="#fff", width=1)),
+                marker=dict(symbol="diamond", size=12, color="#c0392b",
+                            line=dict(color="#ffffff", width=1)),
                 name="Incident",
                 hovertext=inc_df["rule"] + " [" + inc_df["priority"] + "]",
                 hoverinfo="text+x",
             ))
 
     fig.update_layout(
-        **CHART_LAYOUT,
-        height=380,
+        **CHART_LAYOUT, height=380,
         xaxis_title="Time (UTC)", yaxis_title="",
         legend=dict(orientation="h", y=-0.18, font=dict(size=11)),
     )
     fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(showgrid=True, gridcolor="#21262d")
+    fig.update_yaxes(showgrid=True, gridcolor="#e0d8cc")
     st.plotly_chart(fig, use_container_width=True)
 
-    # ── density heatmap ───────────────────────────────────────────────────────
     st.markdown("---")
     st.markdown('<div class="section-title">Event Density (10-min buckets)</div>',
                 unsafe_allow_html=True)
@@ -106,9 +99,9 @@ def render():
 
     fig2 = px.density_heatmap(
         heat, x="bucket", y="event_category", z="count",
-        color_continuous_scale=[[0, "#161b22"], [0.3, "#1f4068"], [1, "#58a6ff"]],
-        template="plotly_dark",
+        color_continuous_scale=[[0, "#faf8f5"], [0.3, "#c8dff0"], [1, "#2e6da4"]],
+        template="plotly_white",
     )
     fig2.update_layout(**CHART_LAYOUT, height=220,
-                       coloraxis_colorbar=dict(tickfont=dict(color="#8b949e")))
+                       coloraxis_colorbar=dict(tickfont=dict(color="#7a6f5e")))
     st.plotly_chart(fig2, use_container_width=True)
